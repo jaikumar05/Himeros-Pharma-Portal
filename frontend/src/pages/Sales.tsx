@@ -8,13 +8,13 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const chartData = [
-  { date: "01 Oct", Sales: 45000, Returns: 2000 },
-  { date: "05 Oct", Sales: 52000, Returns: 1500 },
-  { date: "10 Oct", Sales: 48000, Returns: 3000 },
-  { date: "15 Oct", Sales: 61000, Returns: 1000 },
-  { date: "20 Oct", Sales: 55000, Returns: 4000 },
-  { date: "25 Oct", Sales: 72000, Returns: 2500 },
-  { date: "30 Oct", Sales: 68000, Returns: 1800 },
+  { date: "01 Jul", Sales: 45000, Returns: 2000 },
+  { date: "05 Jul", Sales: 52000, Returns: 1500 },
+  { date: "10 Jul", Sales: 48000, Returns: 3000 },
+  { date: "15 Jul", Sales: 61000, Returns: 1000 },
+  { date: "20 Jul", Sales: 55000, Returns: 4000 },
+  { date: "25 Jul", Sales: 72000, Returns: 2500 },
+  { date: "30 Jul", Sales: 68000, Returns: 1800 },
 ];
 
 const productSales = [

@@ -8,15 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const receivedPayments = [
-  { id: "PAY-101", date: "24 Oct 2023", from: "Apollo Medicos", amount: 150000, mode: "Bank Transfer", status: "Success" },
-  { id: "PAY-102", date: "23 Oct 2023", from: "Dr. Rajesh Patel", amount: 45000, mode: "UPI", status: "Success" },
-  { id: "PAY-103", date: "22 Oct 2023", from: "Metro Medicals", amount: 250000, mode: "Cheque", status: "Success" },
+  { id: "PAY-101", date: "24 Jul 2026", from: "Apollo Medicos", amount: 150000, mode: "Bank Transfer", status: "Success" },
+  { id: "PAY-102", date: "23 Jul 2026", from: "Dr. Rajesh Patel", amount: 45000, mode: "UPI", status: "Success" },
+  { id: "PAY-103", date: "22 Jul 2026", from: "Metro Medicals", amount: 250000, mode: "Cheque", status: "Success" },
 ];
 
 const pendingPayments = [
-  { id: "INV-201", dueDate: "30 Oct 2023", from: "Raj Pharma Agency", amount: 450000, daysOverdue: 0 },
-  { id: "INV-202", dueDate: "15 Oct 2023", from: "Dr. Vikram Singh", amount: 55000, daysOverdue: 10 },
-  { id: "INV-203", dueDate: "20 Oct 2023", from: "Apollo Medicos", amount: 100000, daysOverdue: 5 },
+  { id: "INV-201", dueDate: "30 Jul 2026", from: "Raj Pharma Agency", amount: 450000, daysOverdue: 0 },
+  { id: "INV-202", dueDate: "15 Jul 2026", from: "Dr. Vikram Singh", amount: 55000, daysOverdue: 10 },
+  { id: "INV-203", dueDate: "20 Jul 2026", from: "Apollo Medicos", amount: 100000, daysOverdue: 5 },
 ];
 
 export default function Payments() {

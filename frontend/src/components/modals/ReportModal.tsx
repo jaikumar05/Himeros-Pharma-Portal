@@ -42,7 +42,7 @@ export function ReportModal({ open, onOpenChange, title }: { open: boolean; onOp
                   <TableRow key={i}>
                     <TableCell>{i}</TableCell>
                     <TableCell className="font-medium">Data Point {i}</TableCell>
-                    <TableCell>15 Oct 2023</TableCell>
+                    <TableCell>15 Jul 2026</TableCell>
                     <TableCell className="text-right font-semibold text-[#2D5A27]">{formatINR(Math.random() * 100000)}</TableCell>
                   </TableRow>
                 ))}
