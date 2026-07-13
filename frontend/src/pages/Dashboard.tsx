@@ -16,6 +16,8 @@ import { NewOrderModal } from "@/components/modals/NewOrderModal";
 import { AddDoctorModal } from "@/components/modals/AddDoctorModal";
 import { Link } from "wouter";
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 function DoctorDashboard({ user, orders, products, fetchOrders }: { user: any, orders: any[], products: any[], fetchOrders: () => void }) {
   const [showNewOrder, setShowNewOrder] = useState(false);
   const myOrders = orders.filter((o) => o.orderedBy === user.name);
@@ -80,7 +82,7 @@ function DoctorDashboard({ user, orders, products, fetchOrders }: { user: any, o
             if (btn) btn.disabled = true;
             
             try {
-              const res = await fetch('http://localhost:5000/api/ai/request-meds', {
+              const res = await fetch(`${API_URL}/api/ai/request-meds`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -173,6 +175,8 @@ export default function Dashboard() {
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showNewOrder, setShowNewOrder] = useState(false);
   const [showAddDoctor, setShowAddDoctor] = useState(false);
+  const [breakdownPeriod, setBreakdownPeriod] = useState("month");
+  const [salesPeriod, setSalesPeriod] = useState("week");
 
   if (user?.role === "Doctor") {
     return <DoctorDashboard user={user} orders={orders} products={products} fetchOrders={fetchOrders} />;
@@ -206,12 +210,21 @@ export default function Dashboard() {
   ];
 
   // Sales Breakdown (by Status)
-  const pendingTotal = orders.filter(o => o.status === "Pending").reduce((s, o) => s + o.total, 0);
-  const approvedTotal = orders.filter(o => o.status === "Approved").reduce((s, o) => s + o.total, 0);
-  const completedTotal = orders.filter(o => o.status === "Completed").reduce((s, o) => s + o.total, 0);
-  const rejectedTotal = orders.filter(o => o.status === "Rejected").reduce((s, o) => s + o.total, 0);
+  const breakdownOrders = orders.filter(o => {
+    const d = new Date(o.date);
+    const now = new Date();
+    const diffDays = (now.getTime() - d.getTime()) / (1000 * 3600 * 24);
+    if (breakdownPeriod === "month") return diffDays <= 30;
+    if (breakdownPeriod === "quarter") return diffDays <= 90;
+    return true;
+  });
+
+  const pendingTotal = breakdownOrders.filter(o => o.status === "Pending").reduce((s, o) => s + o.total, 0);
+  const approvedTotal = breakdownOrders.filter(o => o.status === "Approved").reduce((s, o) => s + o.total, 0);
+  const completedTotal = breakdownOrders.filter(o => o.status === "Completed").reduce((s, o) => s + o.total, 0);
+  const rejectedTotal = breakdownOrders.filter(o => o.status === "Rejected").reduce((s, o) => s + o.total, 0);
   
-  const totalSalesAllTime = orders.reduce((s, o) => s + o.total, 0);
+  const totalSalesAllTime = breakdownOrders.reduce((s, o) => s + o.total, 0);
 
   const pieData = [
     { name: "Completed", value: completedTotal, color: "#2D5A27" },
@@ -224,22 +237,48 @@ export default function Dashboard() {
     pieData.push({ name: "No Sales", value: 1, color: "#cbd5e1" });
   }
 
-  // Bar Data (Last 6 days)
-  const last6Days = Array.from({length: 6}).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (5 - i));
-    return d;
-  });
-
-  const barData = last6Days.map(day => {
-    const dayStr = day.toLocaleDateString('en-US', { weekday: 'short' });
-    const dayOrders = orders.filter(o => {
-      const od = new Date(o.date);
-      return od.getDate() === day.getDate() && od.getMonth() === day.getMonth() && od.getFullYear() === day.getFullYear();
+  // Bar Data
+  const now = new Date();
+  let barData: any[] = [];
+  
+  if (salesPeriod === "week") {
+    barData = Array.from({length: 7}).map((_, i) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() - (6 - i));
+      const dayStr = d.toLocaleDateString('en-US', { weekday: 'short' });
+      const dayOrders = orders.filter(o => {
+        const od = new Date(o.date);
+        return od.getDate() === d.getDate() && od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear();
+      });
+      const sales = dayOrders.reduce((s, o) => s + o.total, 0);
+      return { name: dayStr, Sales: sales, Returns: 0 };
     });
-    const sales = dayOrders.reduce((s, o) => s + o.total, 0);
-    return { name: dayStr, Sales: sales, Returns: 0 }; // Returns could be mapped to rejected orders if needed
-  });
+  } else if (salesPeriod === "month") {
+    barData = Array.from({length: 4}).map((_, i) => {
+      const dEnd = new Date(now);
+      dEnd.setDate(dEnd.getDate() - ((3 - i) * 7));
+      const dStart = new Date(dEnd);
+      dStart.setDate(dStart.getDate() - 7);
+      const weekOrders = orders.filter(o => {
+        const od = new Date(o.date);
+        return od > dStart && od <= dEnd;
+      });
+      const sales = weekOrders.reduce((s, o) => s + o.total, 0);
+      return { name: `Week ${i+1}`, Sales: sales, Returns: 0 };
+    });
+  } else if (salesPeriod === "year") {
+    barData = Array.from({length: 12}).map((_, i) => {
+      const d = new Date(now);
+      d.setMonth(d.getMonth() - (11 - i));
+      const monthStr = d.toLocaleDateString('en-US', { month: 'short' });
+      const monthOrders = orders.filter(o => {
+        const od = new Date(o.date);
+        return od.getMonth() === d.getMonth() && od.getFullYear() === d.getFullYear();
+      });
+      const sales = monthOrders.reduce((s, o) => s + o.total, 0);
+      return { name: monthStr, Sales: sales, Returns: 0 };
+    });
+  }
 
   const pendingOrders = orders.filter(o => o.status === "Pending").slice(0, 3);
   const recentSales = orders.filter(o => o.status === "Completed" || o.status === "Approved").slice(0, 5);
@@ -316,7 +355,7 @@ export default function Dashboard() {
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-lg font-bold">Sales Breakdown</CardTitle>
-            <Tabs defaultValue="month" className="w-[140px]">
+            <Tabs defaultValue="month" value={breakdownPeriod} onValueChange={setBreakdownPeriod} className="w-[140px]">
               <TabsList className="grid w-full grid-cols-2 h-8">
                 <TabsTrigger value="month" className="text-xs">Month</TabsTrigger>
                 <TabsTrigger value="quarter" className="text-xs">Quarter</TabsTrigger>
@@ -366,7 +405,7 @@ export default function Dashboard() {
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-lg font-bold">Weekly Sales vs Returns</CardTitle>
-            <Tabs defaultValue="week" className="w-[200px]">
+            <Tabs defaultValue="week" value={salesPeriod} onValueChange={setSalesPeriod} className="w-[200px]">
               <TabsList className="grid w-full grid-cols-3 h-8">
                 <TabsTrigger value="week" className="text-xs">Week</TabsTrigger>
                 <TabsTrigger value="month" className="text-xs">Month</TabsTrigger>

@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { useToast } from "@/hooks/use-toast";export type Product = {
+import { useToast } from "@/hooks/use-toast";
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+export type Product = {
   id: string;
   name: string;
   category: string;
@@ -92,7 +96,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/products");
+      const res = await fetch(`${API_URL}/api/products`);
       if (res.ok) {
         setProducts(await res.json());
       }
@@ -103,7 +107,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const fetchDoctors = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/doctors");
+      const res = await fetch(`${API_URL}/api/doctors`);
       if (res.ok) {
         setDoctors(await res.json());
       }
@@ -114,7 +118,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const fetchOrders = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/orders");
+      const res = await fetch(`${API_URL}/api/orders`);
       if (res.ok) {
         const fetchedOrders: Order[] = await res.json();
         
@@ -155,7 +159,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const addProduct = async (p: Omit<Product, "id">) => {
     try {
-      const res = await fetch("http://localhost:5000/api/products", {
+      const res = await fetch(`${API_URL}/api/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(p)
@@ -171,7 +175,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updateProduct = async (id: string, p: Partial<Product>) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/products/${id}`, {
+      const res = await fetch(`${API_URL}/api/products/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(p)
@@ -187,7 +191,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const deleteProduct = async (id: string) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/products/${id}`, {
+      const res = await fetch(`${API_URL}/api/products/${id}`, {
         method: "DELETE"
       });
       if (res.ok) {
@@ -200,7 +204,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const addDoctor = async (d: Omit<Doctor, "id">) => {
     try {
-      const res = await fetch("http://localhost:5000/api/doctors", {
+      const res = await fetch(`${API_URL}/api/doctors`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(d)
@@ -220,7 +224,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const addOrder = async (o: Omit<Order, "id">) => {
     try {
-      const res = await fetch("http://localhost:5000/api/orders", {
+      const res = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(o)
@@ -236,7 +240,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updateOrderStatus = async (id: string, status: Order["status"]) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/orders/${id}/status`, {
+      const res = await fetch(`${API_URL}/api/orders/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, approvedBy: "MD" }) // In real app, user.name
