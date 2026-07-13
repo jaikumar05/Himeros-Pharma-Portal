@@ -16,35 +16,230 @@ import { NewOrderModal } from "@/components/modals/NewOrderModal";
 import { AddDoctorModal } from "@/components/modals/AddDoctorModal";
 import { Link } from "wouter";
 
+function DoctorDashboard({ user, orders, products, fetchOrders }: { user: any, orders: any[], products: any[], fetchOrders: () => void }) {
+  const [showNewOrder, setShowNewOrder] = useState(false);
+  const myOrders = orders.filter((o) => o.orderedBy === user.name);
+  const myPending = myOrders.filter((o) => o.status === "Pending");
+  const totalSpent = myOrders.reduce((s, o) => s + o.total, 0);
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-serif text-[#1A1F1A]">Good morning, Dr. {user?.name.replace('Dr. ', '')} 👋</h1>
+          <p className="text-[#6B7B6B]">{formatDate(new Date())}</p>
+        </div>
+        <div className="flex gap-3">
+          <Button className="bg-[#2D5A27] text-white" onClick={() => setShowNewOrder(true)}>
+            <Plus className="mr-2 h-4 w-4" /> New Order
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-[#D4EDDA] border-0 shadow-sm">
+          <CardContent className="p-5">
+            <p className="text-sm font-medium text-[#1A1F1A]/70">Total Orders</p>
+            <h3 className="text-3xl font-bold text-[#1A1F1A]">{myOrders.length}</h3>
+          </CardContent>
+        </Card>
+        <Card className="bg-[#C8E6E0] border-0 shadow-sm">
+          <CardContent className="p-5">
+            <p className="text-sm font-medium text-[#1A1F1A]/70">Pending Deliveries</p>
+            <h3 className="text-3xl font-bold text-[#1A1F1A]">{myPending.length}</h3>
+          </CardContent>
+        </Card>
+        <Card className="bg-[#DDD5F0] border-0 shadow-sm">
+          <CardContent className="p-5">
+            <p className="text-sm font-medium text-[#1A1F1A]/70">Total Spent</p>
+            <h3 className="text-3xl font-bold text-[#1A1F1A]">{formatINR(totalSpent)}</h3>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="shadow-sm border-[#4A8C42]/20 border-2 overflow-hidden">
+        <CardHeader className="bg-[#F7F8F6] border-b border-[#E2E6DF] py-4">
+          <CardTitle className="text-lg font-bold flex items-center gap-2 text-[#2D5A27]">
+            <div className="w-8 h-8 rounded-full bg-[#4A8C42]/20 flex items-center justify-center">
+              ✨
+            </div>
+            Personal AI MR Agent
+          </CardTitle>
+          <p className="text-sm text-[#6B7B6B] font-normal mt-1 ml-10">
+            Need medicines? Describe what you need and our AI will place the order automatically.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-6 bg-white">
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.target as HTMLFormElement;
+            const reqText = (form.elements.namedItem('request') as HTMLTextAreaElement).value;
+            if (!reqText) return;
+            
+            const btn = form.querySelector('button');
+            if (btn) btn.disabled = true;
+            
+            try {
+              const res = await fetch('http://localhost:5000/api/ai/request-meds', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  userId: user.id,
+                  doctorName: user.name,
+                  requestText: reqText
+                })
+              });
+              if (res.ok) {
+                alert('Order requested successfully via AI Agent!');
+                form.reset();
+                fetchOrders(); // Trigger immediate refresh
+              } else {
+                const err = await res.json();
+                alert('Failed: ' + err.error);
+              }
+            } catch (err) {
+              alert('Error processing request.');
+            } finally {
+              if (btn) btn.disabled = false;
+            }
+          }}>
+            <textarea
+              name="request"
+              className="w-full h-32 p-4 border border-[#D8DDD5] rounded-xl mb-4 resize-none focus:outline-none focus:ring-2 focus:ring-[#4A8C42]/20 text-[#1A1F1A] placeholder:text-[#9BAA9B] bg-[#F7F8F6] shadow-inner"
+              placeholder="e.g. Please send me 10 boxes of Azithromycin 500mg and 5 strips of Cefixime to my clinic..."
+            />
+            <div className="flex justify-end">
+              <Button type="submit" className="bg-[#2D5A27] text-white transition-all hover:bg-[#4A8C42] shadow-md px-6">
+                Send Request
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-bold">My Recent Orders</CardTitle>
+        </CardHeader>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead>Order ID</TableHead>
+                <TableHead>Medicine</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {myOrders.slice(0, 10).map((order) => (
+                <TableRow key={order.id} className="hover:bg-gray-50/50">
+                  <TableCell className="font-medium text-xs">{order.id.split('-')[0]}</TableCell>
+                  <TableCell className="text-sm text-[#6B7B6B] max-w-[200px] truncate">{order.medicine || "Mixed Items"}</TableCell>
+                  <TableCell className="font-semibold text-[#1A1F1A]">{formatINR(order.total)}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={
+                      order.status === "Completed" ? "bg-[#D4EDDA] text-[#2D5A27] border-transparent" : 
+                      order.status === "Pending" ? "bg-[#FFF3CD] text-[#856404] border-transparent" :
+                      "bg-[#C8E6E0] text-[#2D5A27] border-transparent"
+                    }>
+                      {order.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-[#6B7B6B]">{new Date(order.date).toLocaleDateString()}</TableCell>
+                </TableRow>
+              ))}
+              {myOrders.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-[#6B7B6B]">
+                    No orders placed yet.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      <NewOrderModal open={showNewOrder} onOpenChange={setShowNewOrder} />
+    </div>
+  );
+}
+
 export default function Dashboard() {
-  const { products, orders, mrs, updateOrderStatus } = useApp();
+  const { products, orders, doctors, mrs, updateOrderStatus, fetchOrders } = useApp();
   const { user } = useAuth();
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showNewOrder, setShowNewOrder] = useState(false);
   const [showAddDoctor, setShowAddDoctor] = useState(false);
 
+  if (user?.role === "Doctor") {
+    return <DoctorDashboard user={user} orders={orders} products={products} fetchOrders={fetchOrders} />;
+  }
+
+  // --- LIVE DATA CALCULATIONS ---
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const todayOrders = orders.filter(o => new Date(o.date) >= today);
+  const todaysSalesValue = todayOrders.reduce((sum, o) => sum + o.total, 0);
+  
+  const activeProductsCount = products.filter(p => p.status === "Active").length;
+  
+  const expiredNearExpiryCount = products.filter(p => {
+    if (!p.expiry) return false;
+    const expDate = new Date(p.expiry);
+    if (isNaN(expDate.getTime())) return false;
+    const diffTime = expDate.getTime() - new Date().getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays <= 90; // expiring within 3 months
+  }).length;
+
+  const systemUsersCount = doctors.length + mrs.length + 1; // +1 for MD
+
   const stats = [
-    { label: "Today's Sales", value: "₹1.24L", change: "+8.2%", color: "bg-[#D4EDDA]", data: [10, 25, 15, 30, 20] },
-    { label: "Active Products", value: products.length, change: "+2.5%", color: "bg-[#C8E6E0]", data: [5, 10, 15, 20, 25] },
-    { label: "Expired/Near Expiry", value: 3, change: "Needs attention", color: "bg-[#F5D5D5]", data: [2, 1, 3, 2, 4] },
-    { label: "System Users", value: 142, change: "+4 new", color: "bg-[#DDD5F0]", data: [10, 20, 15, 30, 25] },
+    { label: "Today's Sales", value: formatINR(todaysSalesValue), change: `${todayOrders.length} orders today`, color: "bg-[#D4EDDA]", data: [10, 25, 15, 30, 20] },
+    { label: "Active Products", value: activeProductsCount, change: `${products.length} total`, color: "bg-[#C8E6E0]", data: [5, 10, 15, 20, 25] },
+    { label: "Expired/Near Expiry", value: expiredNearExpiryCount, change: "Needs attention", color: "bg-[#F5D5D5]", data: [2, 1, 3, 2, 4] },
+    { label: "System Users", value: systemUsersCount, change: `${doctors.length} doctors`, color: "bg-[#DDD5F0]", data: [10, 20, 15, 30, 25] },
   ];
+
+  // Sales Breakdown (by Status)
+  const pendingTotal = orders.filter(o => o.status === "Pending").reduce((s, o) => s + o.total, 0);
+  const approvedTotal = orders.filter(o => o.status === "Approved").reduce((s, o) => s + o.total, 0);
+  const completedTotal = orders.filter(o => o.status === "Completed").reduce((s, o) => s + o.total, 0);
+  const rejectedTotal = orders.filter(o => o.status === "Rejected").reduce((s, o) => s + o.total, 0);
+  
+  const totalSalesAllTime = orders.reduce((s, o) => s + o.total, 0);
 
   const pieData = [
-    { name: "Purchases", value: 42, color: "#2D5A27" },
-    { name: "Suppliers", value: 28, color: "#4A8C42" },
-    { name: "Direct", value: 18, color: "#C49A2A" },
-    { name: "Returns", value: 12, color: "#E05252" },
-  ];
+    { name: "Completed", value: completedTotal, color: "#2D5A27" },
+    { name: "Approved", value: approvedTotal, color: "#4A8C42" },
+    { name: "Pending", value: pendingTotal, color: "#C49A2A" },
+    { name: "Rejected", value: rejectedTotal, color: "#E05252" },
+  ].filter(d => d.value > 0);
 
-  const barData = [
-    { name: "Mon", Sales: 4000, Returns: 2400 },
-    { name: "Tue", Sales: 3000, Returns: 1398 },
-    { name: "Wed", Sales: 2000, Returns: 9800 },
-    { name: "Thu", Sales: 2780, Returns: 3908 },
-    { name: "Fri", Sales: 1890, Returns: 4800 },
-    { name: "Sat", Sales: 2390, Returns: 3800 },
-  ];
+  if (pieData.length === 0) {
+    pieData.push({ name: "No Sales", value: 1, color: "#cbd5e1" });
+  }
+
+  // Bar Data (Last 6 days)
+  const last6Days = Array.from({length: 6}).map((_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (5 - i));
+    return d;
+  });
+
+  const barData = last6Days.map(day => {
+    const dayStr = day.toLocaleDateString('en-US', { weekday: 'short' });
+    const dayOrders = orders.filter(o => {
+      const od = new Date(o.date);
+      return od.getDate() === day.getDate() && od.getMonth() === day.getMonth() && od.getFullYear() === day.getFullYear();
+    });
+    const sales = dayOrders.reduce((s, o) => s + o.total, 0);
+    return { name: dayStr, Sales: sales, Returns: 0 }; // Returns could be mapped to rejected orders if needed
+  });
 
   const pendingOrders = orders.filter(o => o.status === "Pending").slice(0, 3);
   const recentSales = orders.filter(o => o.status === "Completed" || o.status === "Approved").slice(0, 5);
@@ -67,9 +262,11 @@ export default function Dashboard() {
               <SelectItem value="month">This Month</SelectItem>
             </SelectContent>
           </Select>
-          <Button className="bg-[#2D5A27] text-white" onClick={() => setShowNewOrder(true)}>
-            <Plus className="mr-2 h-4 w-4" /> New Order
-          </Button>
+          {user?.role !== "MD" && (
+            <Button className="bg-[#2D5A27] text-white" onClick={() => setShowNewOrder(true)}>
+              <Plus className="mr-2 h-4 w-4" /> New Order
+            </Button>
+          )}
         </div>
       </div>
 
@@ -100,9 +297,11 @@ export default function Dashboard() {
         <Button variant="outline" className="bg-white hover:bg-gray-50 text-[#1A1F1A]" onClick={() => setShowAddDoctor(true)}>
           <UserPlus className="mr-2 h-4 w-4 text-[#2D5A27]" /> Add Doctor
         </Button>
-        <Button variant="outline" className="bg-white hover:bg-gray-50 text-[#1A1F1A]" onClick={() => setShowNewOrder(true)}>
-          <FileText className="mr-2 h-4 w-4 text-[#2D5A27]" /> New Order
-        </Button>
+        {user?.role !== "MD" && (
+          <Button variant="outline" className="bg-white hover:bg-gray-50 text-[#1A1F1A]" onClick={() => setShowNewOrder(true)}>
+            <FileText className="mr-2 h-4 w-4 text-[#2D5A27]" /> New Order
+          </Button>
+        )}
         <Button variant="outline" className="bg-white hover:bg-gray-50 text-[#1A1F1A]" onClick={() => setShowAddProduct(true)}>
           <PackagePlus className="mr-2 h-4 w-4 text-[#2D5A27]" /> Add Product
         </Button>
@@ -150,7 +349,7 @@ export default function Dashboard() {
               </div>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-xs text-[#6B7B6B]">Total Sales</span>
-                <span className="text-xl font-bold text-[#1A1F1A]">₹7.55L</span>
+                <span className="text-xl font-bold text-[#1A1F1A]">{formatINR(totalSalesAllTime)}</span>
               </div>
             </div>
             <div className="flex gap-4 mt-2">
@@ -195,25 +394,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg font-bold">MR Performance</CardTitle>
+            <CardTitle className="text-lg font-bold">Sales Overview</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {mrs.slice(0, 3).map((mr) => {
-              const percent = Math.min(100, Math.round((mr.achieved / mr.target) * 100));
-              const color = percent >= 80 ? "bg-[#2D5A27]" : percent >= 50 ? "bg-[#C49A2A]" : "bg-[#E05252]";
-              return (
-                <div key={mr.id} className="space-y-2">
-                  <div className="flex justify-between items-center text-sm">
-                    <div className="font-medium">{mr.name} <span className="text-[#6B7B6B] ml-1">({mr.zone})</span></div>
-                    <div className="font-semibold text-[#1A1F1A]">{formatINR(mr.achieved)} <span className="text-[#6B7B6B] font-normal">/ {formatINR(mr.target)}</span></div>
-                  </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden flex">
-                    <div className={`h-full ${color} rounded-full`} style={{ width: `${percent}%` }} />
-                  </div>
-                  <div className="text-right text-xs font-medium text-[#6B7B6B]">{percent}% Achieved</div>
-                </div>
-              );
-            })}
+            <div className="text-sm text-gray-500">
+              You are viewing the dashboard as an MD. Pending AI-generated orders will appear in the right panel for your approval.
+            </div>
           </CardContent>
         </Card>
 

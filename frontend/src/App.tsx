@@ -31,7 +31,7 @@ function AuthenticatedRouter() {
         <Route path="/products" component={Products} />
         <Route path="/categories" component={Categories} />
         <Route path="/doctors" component={Doctors} />
-        <Route path="/mrs" component={MRs} />
+
         <Route path="/stockists" component={Stockists} />
         <Route path="/employees" component={Employees} />
         <Route path="/orders" component={Orders} />

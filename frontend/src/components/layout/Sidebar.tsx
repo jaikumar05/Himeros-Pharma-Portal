@@ -21,7 +21,7 @@ const menuGroups = [
     label: "CRM",
     items: [
       { name: "Doctors", icon: Stethoscope, href: "/doctors" },
-      { name: "MR / Field Reps", icon: UserCog, href: "/mrs" },
+
       { name: "Stockists", icon: Warehouse, href: "/stockists" },
       { name: "Employees", icon: Briefcase, href: "/employees" },
     ],
@@ -56,6 +56,20 @@ export function Sidebar() {
     return null;
   };
 
+  const filteredMenuGroups = menuGroups.map(group => {
+    if (user?.role === "Doctor") {
+      if (group.label === "CRM") return null;
+      
+      const filteredItems = group.items.filter(item => 
+        ["Dashboard", "Products", "Orders", "Payments", "Settings"].includes(item.name)
+      );
+      
+      if (filteredItems.length === 0) return null;
+      return { ...group, items: filteredItems };
+    }
+    return group;
+  }).filter(Boolean) as typeof menuGroups;
+
   return (
     <aside className="fixed inset-y-0 left-0 z-50 flex w-[64px] md:w-[240px] flex-col bg-[#141A14] text-white transition-all duration-300">
       <div className="flex pt-4 pb-2 items-center justify-center md:justify-start md:px-6 shrink-0">
@@ -66,7 +80,7 @@ export function Sidebar() {
 
       <div className="flex-1 overflow-y-auto py-4">
         <nav className="flex flex-col gap-6 px-2 md:px-3">
-          {menuGroups.map((group) => (
+          {filteredMenuGroups.map((group) => (
             <div key={group.label} className="flex flex-col gap-1">
               <span className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B7B6B]">
                 {group.label}

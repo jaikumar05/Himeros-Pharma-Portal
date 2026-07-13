@@ -10,10 +10,14 @@ export function OrderDetailModal({ order, open, onOpenChange }: { order: Order |
   
   if (!order) return null;
 
-  // Mock product list for the order
-  const orderItems = [
-    { name: order.medicine || "Cefixime 200mg", qty: order.products, price: Math.floor(order.total / order.products) }
-  ];
+  // Use real items from database if available, otherwise fallback to basic info
+  const orderItems = order.items && order.items.length > 0 
+    ? order.items.map(item => ({
+        name: item.productName,
+        qty: item.quantity,
+        price: item.price
+      }))
+    : [{ name: order.medicine || "Mixed Items", qty: order.products, price: Math.floor(order.total / Math.max(1, order.products)) }];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
 
-export type UserRole = "MD" | "MR" | "Doctor";
+export type UserRole = "MD" | "Doctor";
 
 interface AuthUser {
+  id: string;
   name: string;
   role: UserRole;
   email: string;
@@ -11,27 +12,9 @@ interface AuthUser {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: AuthUser | null;
-  login: (email: string, password: string, role: UserRole) => boolean;
+  login: (email: string, password: string, role: UserRole) => Promise<boolean>;
   logout: () => void;
 }
-
-const DEMO_CREDENTIALS: Record<UserRole, { email: string; password: string; user: AuthUser }> = {
-  MD: {
-    email: "md@himeros.com",
-    password: "Himeros@123",
-    user: { name: "Dr. Mehta", role: "MD", email: "md@himeros.com" },
-  },
-  MR: {
-    email: "mr@himeros.com",
-    password: "MR@himeros",
-    user: { name: "Rahul Sharma", role: "MR", email: "mr@himeros.com" },
-  },
-  Doctor: {
-    email: "doctor@himeros.com",
-    password: "Doc@himeros",
-    user: { name: "Dr. Priya Kapoor", role: "Doctor", email: "doctor@himeros.com" },
-  },
-};
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -44,16 +27,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return stored ? JSON.parse(stored) : null;
   });
 
-  const login = useCallback((email: string, password: string, role: UserRole): boolean => {
-    const creds = DEMO_CREDENTIALS[role];
-    if (email === creds.email && password === creds.password) {
+  const login = useCallback(async (email: string, password: string, role: UserRole): Promise<boolean> => {
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role })
+      });
+      
+      if (!response.ok) return false;
+      
+      const userData = await response.json();
+      if (userData.role !== role) return false;
+      
       setIsAuthenticated(true);
-      setUser(creds.user);
+      setUser(userData);
       sessionStorage.setItem("himeros_auth", "true");
-      sessionStorage.setItem("himeros_user", JSON.stringify(creds.user));
+      sessionStorage.setItem("himeros_user", JSON.stringify(userData));
       return true;
+    } catch (err) {
+      console.error("Login error:", err);
+      return false;
     }
-    return false;
   }, []);
 
   const logout = useCallback(() => {
@@ -75,5 +70,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-
-export { DEMO_CREDENTIALS };

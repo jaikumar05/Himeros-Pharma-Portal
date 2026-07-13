@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { useAuth, DEMO_CREDENTIALS, type UserRole } from "@/lib/auth-context";
+import { useAuth, type UserRole } from "@/lib/auth-context";
 import { Eye, EyeOff, LogIn, ShieldCheck, Stethoscope, UserCog, Crown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ROLES: { key: UserRole; label: string; icon: typeof Crown; description: string }[] = [
   { key: "MD", label: "Managing Director", icon: Crown, description: "Full access to all modules" },
-  { key: "MR", label: "Medical Rep", icon: UserCog, description: "Field operations & orders" },
   { key: "Doctor", label: "Doctor", icon: Stethoscope, description: "Prescriptions & reports" },
 ];
 
@@ -18,7 +17,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const creds = DEMO_CREDENTIALS[selectedRole];
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +26,7 @@ export default function Login() {
 
     await new Promise((r) => setTimeout(r, 800));
 
-    const success = login(email, password, selectedRole);
+    const success = await login(email, password, selectedRole);
     if (!success) {
       setError("Invalid email or password. Please try again.");
     }
@@ -186,7 +185,7 @@ export default function Login() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={creds.email}
+                    placeholder={selectedRole === "MD" ? "md@himeros.com" : "doctor@himeros.com"}
                     className="w-full h-11 rounded-[10px] border border-[#D8DDD5] bg-[#F7F8F6] px-4 text-sm text-[#1A1F1A] placeholder:text-[#9BAA9B] outline-none transition-all focus:border-[#4A8C42] focus:ring-2 focus:ring-[#4A8C42]/20"
                   />
                 </div>
@@ -275,22 +274,7 @@ export default function Login() {
               </motion.form>
             </AnimatePresence>
 
-            {/* Demo credentials hint */}
-            <div className="mt-6 p-3.5 rounded-xl bg-[#F0F2EE] border border-[#E2E6DF]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B7B6B] mb-2">
-                Demo Credentials — {selectedRole}
-              </p>
-              <div className="flex flex-col gap-1 text-xs text-[#1A1F1A] font-mono">
-                <span>
-                  <span className="text-[#9BAA9B]">Email:</span>{" "}
-                  {creds.email}
-                </span>
-                <span>
-                  <span className="text-[#9BAA9B]">Pass:</span>{" "}
-                  {creds.password}
-                </span>
-              </div>
-            </div>
+
           </div>
 
           <p className="text-center text-[11px] text-[#9BAA9B] mt-6">

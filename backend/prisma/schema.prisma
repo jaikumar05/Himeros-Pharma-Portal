@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String  @id @default(uuid())
+  email          String  @unique
+  password       String
+  name           String
+  role           String  // "MD" or "Doctor"
+  
+  // For doctors:
+  specialization String?
+  mobile         String?
+  city           String?
+  experience     String?
+  totalPurchase  Float?  @default(0)
+  balance        Float?  @default(0)
+  discount       Float?  @default(0)
+  
+  orders         Order[]
+  doctorRequests DoctorRequest[]
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  name       String
+  category   String
+  mrp        Float
+  salePrice  Float
+  discount   Float
+  packing    String
+  stock      Int
+  expiry     String
+  status     String   @default("Active")
+}
+
+model Order {
+  id         String   @id @default(uuid())
+  date       DateTime @default(now())
+  orderedBy  String   // Doctor name or AI MR
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  role       String   // "Doctor" or "MR" (AI MR)
+  status     String   @default("Pending") // Pending, Approved, Rejected, Completed
+  approvedBy String?
+  total      Float
+  products   Int      // Count of items
+  medicine   String?  // Summary for UI
+  
+  items      OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  productName String
+  quantity    Int
+  price       Float
+}
+
+model DoctorRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  request   String   
+  createdAt DateTime @default(now())
+}

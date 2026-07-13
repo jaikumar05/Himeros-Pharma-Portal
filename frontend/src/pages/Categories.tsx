@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
 
 const categories = [
   { name: "Antibiotics", count: 4, desc: "Bacterial infection treatments" },
@@ -21,15 +22,17 @@ export default function Categories() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {categories.map((cat, i) => (
-          <Card key={i} className="hover:shadow-md transition-shadow cursor-pointer border border-gray-100">
-            <CardContent className="p-5">
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg text-[#1A1F1A]">{cat.name}</h3>
-                <Badge variant="secondary" className="bg-[#E8F3E6] text-[#2D5A27]">{cat.count}</Badge>
-              </div>
-              <p className="text-sm text-[#6B7B6B]">{cat.desc}</p>
-            </CardContent>
-          </Card>
+          <Link key={i} href={`/products?category=${encodeURIComponent(cat.name)}`}>
+            <Card className="hover:shadow-md transition-shadow cursor-pointer border border-gray-100">
+              <CardContent className="p-5">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-bold text-lg text-[#1A1F1A]">{cat.name}</h3>
+                  <Badge variant="secondary" className="bg-[#E8F3E6] text-[#2D5A27]">{cat.count}</Badge>
+                </div>
+                <p className="text-sm text-[#6B7B6B]">{cat.desc}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
     </div>
