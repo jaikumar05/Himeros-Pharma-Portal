@@ -16,7 +16,7 @@ import { NewOrderModal } from "@/components/modals/NewOrderModal";
 import { AddDoctorModal } from "@/components/modals/AddDoctorModal";
 import { Link } from "wouter";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "" : "http://localhost:5000");
 
 function DoctorDashboard({ user, orders, products, fetchOrders }: { user: any, orders: any[], products: any[], fetchOrders: () => void }) {
   const [showNewOrder, setShowNewOrder] = useState(false);
